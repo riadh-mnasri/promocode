@@ -1,36 +1,56 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 🎟️ PromoCode
 
-## Getting Started
+PromoCode est une application web pour générer des lots de codes de réduction uniques (pourcentage ou montant fixe), avec export CSV. *(English version: [README.en.md](README.en.md))*
 
-First, run the development server:
+- **100 % côté client** : pas de backend, pas de compte. Les codes générés sont stockés dans le `localStorage` du navigateur.
+- **Génération fiable** : longueur, préfixe, quantité et jeu de caractères configurables, avec option pour éviter les caractères ambigus (`0`/`O`, `1`/`I`/`L`), unicité garantie au sein d'un même lot.
+- **Bilingue** : interface disponible en français et en anglais (`/fr`, `/en`).
+
+## Stack technique
+
+- [Next.js](https://nextjs.org) (App Router, Turbopack) + React + TypeScript
+- [Tailwind CSS](https://tailwindcss.com) pour le style
+- [next-intl](https://next-intl.dev) pour l'internationalisation
+- [Vitest](https://vitest.dev) pour les tests unitaires
+
+## Démarrage
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+L'application tourne en local sur **http://localhost:3200** (port dédié pour éviter les conflits avec d'autres projets).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Tests
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm test        # exécute la suite Vitest une fois
+npm run test:watch
+```
 
-## Learn More
+Les tests couvrent la logique de génération des codes (`src/lib/promoCode.ts`) : format, unicité sur un lot, jeu de caractères sans ambiguïté, validation des valeurs de réduction et des dates d'expiration, export CSV.
 
-To learn more about Next.js, take a look at the following resources:
+## Build
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+npm run build
+npm run start   # sert aussi sur le port 3200
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Fonctionnement
 
-## Deploy on Vercel
+1. Renseigner le préfixe (optionnel), le type de réduction (pourcentage ou montant fixe) et sa valeur.
+2. Choisir le nombre de codes à générer, leur longueur, et une date d'expiration optionnelle.
+3. Cliquer sur **Générer** : les codes sont ajoutés en haut de la liste et sauvegardés dans le navigateur.
+4. Copier un code individuellement, le supprimer, ou exporter tout le lot en CSV.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Toutes les données restent dans le navigateur : vider le stockage local ou changer de navigateur/appareil repart de zéro.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Déploiement
+
+L'application est déployée sur [Vercel](https://vercel.com).
+
+## Licence
+
+© 2026 Riadh MNASRI. Tous droits réservés.

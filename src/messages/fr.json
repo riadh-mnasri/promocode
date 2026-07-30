@@ -1,0 +1,52 @@
+{
+  "meta": {
+    "title": "PromoCode – Générateur de codes de réduction",
+    "description": "Génère des lots de codes de réduction uniques, exportables en CSV, avec validation intégrée."
+  },
+  "header": {
+    "title": "PromoCode",
+    "subtitle": "Générateur de codes de réduction"
+  },
+  "form": {
+    "prefix": "Préfixe",
+    "prefixHelp": "Optionnel, ex. ETE26",
+    "type": "Type de réduction",
+    "typePercentage": "Pourcentage",
+    "typeFixed": "Montant fixe",
+    "value": "Valeur",
+    "valuePercentageHelp": "Entre 1 et 100",
+    "valueFixedHelp": "Montant en euros",
+    "quantity": "Nombre de codes",
+    "length": "Longueur du code",
+    "expiresAt": "Date d'expiration",
+    "expiresAtHelp": "Optionnel",
+    "safeCharset": "Éviter les caractères ambigus (0/O, 1/I)",
+    "submit": "Générer",
+    "generating": "Génération..."
+  },
+  "errors": {
+    "percentageRange": "Le pourcentage doit être compris entre 1 et 100.",
+    "fixedPositive": "Le montant doit être supérieur à 0.",
+    "quantityRange": "Le nombre de codes doit être compris entre 1 et 500.",
+    "lengthRange": "La longueur du code doit être comprise entre 4 et 20.",
+    "expiresAtPast": "La date d'expiration doit être dans le futur."
+  },
+  "list": {
+    "empty": "Aucun code généré pour l'instant.",
+    "code": "Code",
+    "discount": "Réduction",
+    "expiresAt": "Expiration",
+    "createdAt": "Créé le",
+    "noExpiration": "Aucune",
+    "copy": "Copier",
+    "copied": "Copié !",
+    "delete": "Supprimer",
+    "count": "{count} code(s)",
+    "exportCsv": "Exporter en CSV",
+    "clearAll": "Tout effacer",
+    "clearConfirm": "Supprimer tous les codes générés ?"
+  },
+  "footer": {
+    "note": "Codes stockés uniquement dans ce navigateur (localStorage), à usage de démonstration."
+  }
+}
