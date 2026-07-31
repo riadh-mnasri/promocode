@@ -5,7 +5,9 @@ export type ValidationReason =
   | "fixedPositive"
   | "quantityRange"
   | "lengthRange"
-  | "expiresAtPast";
+  | "expiresAtPast"
+  | "patternLength"
+  | "patternInvalidChars";
 
 export class DiscountCodeValidationError extends Error {
   constructor(public readonly reason: ValidationReason) {
@@ -26,7 +28,10 @@ export interface CreateDiscountCodesInput {
   type: DiscountType;
   value: number;
   quantity: number;
-  length: number;
+  /** Random suffix length. Ignored when `pattern` is set. */
+  length?: number;
+  /** Shape of the random suffix, e.g. "AAAA-9999" or an example code like "SAVE-2026". Takes precedence over `length`. */
+  pattern?: string;
   prefix?: string;
   safeCharset?: boolean;
   expiresAt?: string | null;
@@ -35,21 +40,42 @@ export interface CreateDiscountCodesInput {
 
 interface CodeFormatOptions {
   prefix?: string;
-  length: number;
+  length?: number;
+  pattern?: string;
   safeCharset?: boolean;
 }
 
 const MIN_LENGTH = 4;
 const MAX_LENGTH = 20;
+const MIN_PATTERN_LENGTH = 3;
+const MAX_PATTERN_LENGTH = 30;
 const MIN_QUANTITY = 1;
 const MAX_QUANTITY = 500;
 
-const DEFAULT_CHARSET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const DIGITS = "0123456789";
 // Excludes characters that are easily confused when a code is read aloud or handwritten: 0/O, 1/I/L.
-const SAFE_CHARSET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+const LETTERS_SAFE = "ABCDEFGHJKMNPQRSTUVWXYZ";
+const DIGITS_SAFE = "23456789";
+
+const DEFAULT_CHARSET = LETTERS + DIGITS;
+const SAFE_CHARSET = LETTERS_SAFE + DIGITS_SAFE;
+
+// Characters accepted in a pattern/example: letters, digits, the wildcard `*`,
+// and a small set of separators. Anything else is rejected to keep codes
+// clean to copy, paste, and export as CSV.
+const PATTERN_CHARS = /^[A-Za-z0-9*_-]+$/;
 
 function charsetFor(safeCharset: boolean): string {
   return safeCharset ? SAFE_CHARSET : DEFAULT_CHARSET;
+}
+
+function letterCharsetFor(safeCharset: boolean): string {
+  return safeCharset ? LETTERS_SAFE : LETTERS;
+}
+
+function digitCharsetFor(safeCharset: boolean): string {
+  return safeCharset ? DIGITS_SAFE : DIGITS;
 }
 
 function normalizePrefix(prefix: string): string {
@@ -99,12 +125,59 @@ function validateExpiresAt(expiresAt: string, now: Date): void {
   }
 }
 
+function validatePattern(pattern: string): void {
+  if (
+    pattern.length < MIN_PATTERN_LENGTH ||
+    pattern.length > MAX_PATTERN_LENGTH
+  ) {
+    throw new DiscountCodeValidationError("patternLength");
+  }
+  if (!PATTERN_CHARS.test(pattern)) {
+    throw new DiscountCodeValidationError("patternInvalidChars");
+  }
+}
+
+/**
+ * Generates a random string matching the shape of `pattern`: each letter
+ * becomes a random letter, each digit a random digit, `*` a random
+ * alphanumeric character, and any other character (e.g. `-`, `_`) is kept
+ * as-is. This lets a pasted example code (e.g. "SAVE-2026") double as a
+ * template: its literal characters just become separators around the
+ * random parts they described.
+ */
+export function generateCodeFromPattern(
+  pattern: string,
+  safeCharset = false
+): string {
+  validatePattern(pattern);
+
+  let result = "";
+  for (const char of pattern) {
+    if (char === "*") {
+      result += randomString(1, charsetFor(safeCharset));
+    } else if (/[A-Za-z]/.test(char)) {
+      result += randomString(1, letterCharsetFor(safeCharset));
+    } else if (/[0-9]/.test(char)) {
+      result += randomString(1, digitCharsetFor(safeCharset));
+    } else {
+      result += char;
+    }
+  }
+  return result;
+}
+
 export function generateCode(options: CodeFormatOptions): string {
-  validateLength(options.length);
-  const charset = charsetFor(options.safeCharset ?? false);
-  const randomPart = randomString(options.length, charset);
+  const safeCharset = options.safeCharset ?? false;
+  const randomPart = options.pattern
+    ? generateCodeFromPattern(options.pattern, safeCharset)
+    : randomString(validatedLength(options.length), charsetFor(safeCharset));
   const prefix = options.prefix ? normalizePrefix(options.prefix) : "";
   return prefix ? `${prefix}-${randomPart}` : randomPart;
+}
+
+function validatedLength(length: number | undefined): number {
+  validateLength(length ?? NaN);
+  return length as number;
 }
 
 export function generateBatch(
@@ -112,7 +185,11 @@ export function generateBatch(
   options: CodeFormatOptions
 ): string[] {
   validateQuantity(count);
-  validateLength(options.length);
+  if (options.pattern) {
+    validatePattern(options.pattern);
+  } else {
+    validateLength(options.length ?? NaN);
+  }
 
   const codes = new Set<string>();
   const maxAttempts = count * 50 + 1000;
@@ -136,7 +213,11 @@ export function createDiscountCodes(
 ): DiscountCode[] {
   validateDiscountValue(input.type, input.value);
   validateQuantity(input.quantity);
-  validateLength(input.length);
+  if (input.pattern) {
+    validatePattern(input.pattern);
+  } else {
+    validateLength(input.length ?? NaN);
+  }
 
   const now = input.now ?? new Date();
   if (input.expiresAt) {
@@ -146,6 +227,7 @@ export function createDiscountCodes(
   const codes = generateBatch(input.quantity, {
     prefix: input.prefix,
     length: input.length,
+    pattern: input.pattern,
     safeCharset: input.safeCharset,
   });
 
@@ -165,6 +247,22 @@ function escapeCsvField(field: string): string {
     return `"${field.replace(/"/g, '""')}"`;
   }
   return field;
+}
+
+/**
+ * Turns an example code (e.g. "SAVE-2026") into the mask notation it is
+ * equivalent to for `generateCodeFromPattern` (e.g. "AAAA-9999"), so a UI can
+ * show the user how their pasted example will be interpreted.
+ */
+export function describePattern(pattern: string): string {
+  let description = "";
+  for (const char of pattern) {
+    if (char === "*") description += "*";
+    else if (/[A-Za-z]/.test(char)) description += "A";
+    else if (/[0-9]/.test(char)) description += "9";
+    else description += char;
+  }
+  return description;
 }
 
 export function toCsv(codes: DiscountCode[]): string {
