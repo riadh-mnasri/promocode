@@ -36,7 +36,10 @@ export default async function Home(props: PageProps<"/[locale]">) {
       <footer className="w-full max-w-5xl px-4 pb-8 text-xs text-neutral-400 sm:px-6 lg:px-0">
         <p>{footerT("note")}</p>
         <p className="mt-1">
-          © {new Date().getFullYear()} Riadh MNASRI
+          © {new Date().getFullYear()}{" "}
+          <a href="https://riadh-mnasri.pro" className="hover:underline">
+            Riadh MNASRI
+          </a>
         </p>
       </footer>
     </div>
